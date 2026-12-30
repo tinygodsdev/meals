@@ -463,3 +463,41 @@ export async function restoreFromBackup(
     db.close();
   }
 }
+
+export async function resetDatabaseToSeed(
+  todayLocalDate: string = getLocalDateString(),
+  dbName: string = DB_NAME,
+): Promise<void> {
+  const db = await openDatabase(dbName);
+  try {
+    const tx = db.transaction(
+      [STORE_RECIPES, STORE_LOGS, STORE_PHOTOS, STORE_META],
+      "readwrite",
+    );
+
+    const recipeStore = tx.objectStore(STORE_RECIPES);
+    const logStore = tx.objectStore(STORE_LOGS);
+    const photoStore = tx.objectStore(STORE_PHOTOS);
+    const metaStore = tx.objectStore(STORE_META);
+
+    recipeStore.clear();
+    logStore.clear();
+    photoStore.clear();
+    metaStore.clear();
+
+    for (const starter of STARTER_RECIPES) {
+      recipeStore.put(starter);
+    }
+
+    metaStore.put({ key: "seeded", value: true });
+    metaStore.put({ key: "seededVersion", value: 1 });
+    metaStore.put({
+      key: "dailyShuffle",
+      value: { date: todayLocalDate, seed: randomSeed() } satisfies DailyShuffleState,
+    });
+
+    await txDone(tx);
+  } finally {
+    db.close();
+  }
+}

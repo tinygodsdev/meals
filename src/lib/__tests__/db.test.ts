@@ -7,6 +7,7 @@ import {
   generateId,
   initializeAndLoad,
   putRecipe,
+  resetDatabaseToSeed,
   restoreFromBackup,
   saveRecipeWithPhoto,
   validateBackupJson,
@@ -187,5 +188,44 @@ describe("IndexedDB persistence, seeding, archive, and backup", () => {
     const stillIntact = await initializeAndLoad("2026-12-30", targetDb);
     expect(stillIntact.recipes).toHaveLength(17);
     expect(stillIntact.logs).toHaveLength(1);
+  });
+
+  it("resets local database cleanly back to starter seed", async () => {
+    const dbName = uniqueDbName("reset");
+    const init = await initializeAndLoad("2026-12-30", dbName);
+
+    // Mutate starter, add custom recipe + photo + log
+    await putRecipe({ ...init.recipes[0], title: "Переименовано", archived: true }, dbName);
+    const customId = generateId();
+    await saveRecipeWithPhoto(
+      {
+        ...init.recipes[0],
+        id: customId,
+        title: "Своё блюдо",
+        photoKind: "custom",
+        bundledPhoto: null,
+        archived: false,
+      },
+      { type: "set", bytes: new Uint8Array([1, 2, 3, 4]), mimeType: "image/webp" },
+      dbName,
+    );
+    await addMealLog(
+      {
+        id: generateId(),
+        recipeId: customId,
+        eatenAt: "2026-12-30T10:00:00.000Z",
+        localDate: "2026-12-30",
+      },
+      dbName,
+    );
+
+    await resetDatabaseToSeed("2026-12-30", dbName);
+    const afterReset = await initializeAndLoad("2026-12-30", dbName);
+
+    expect(afterReset.recipes).toHaveLength(16);
+    expect(afterReset.recipes.every((r) => !r.archived)).toBe(true);
+    expect(afterReset.recipes.some((r) => r.id === customId)).toBe(false);
+    expect(afterReset.logs).toHaveLength(0);
+    expect(afterReset.photos.size).toBe(0);
   });
 });

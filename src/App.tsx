@@ -23,6 +23,7 @@ import {
   generateId,
   initializeAndLoad,
   putRecipe,
+  resetDatabaseToSeed,
   restoreFromBackup,
   saveRecipeWithPhoto,
 } from "./lib/db";
@@ -505,6 +506,14 @@ export default function App() {
     [loadAll],
   );
 
+  const handleResetToSeed = useCallback(async () => {
+    const today = getLocalDateString();
+    await resetDatabaseToSeed(today);
+    await loadAll(today);
+    setFilters(INITIAL_FILTERS);
+    setSuggest(EMPTY_SUGGEST);
+  }, [loadAll]);
+
   const currentRecipe =
     view.type === "recipe" || view.type === "edit"
       ? recipeMap.get(view.recipeId)
@@ -694,6 +703,7 @@ export default function App() {
           onBack={openGalleryFresh}
           onRestoreArchived={handleRestoreArchived}
           onRestoreBackup={handleRestoreBackup}
+          onResetToSeed={handleResetToSeed}
           onOpenRecipe={(id) => openRecipeFrom(id, "settings")}
         />
       ) : (

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArchiveRestore, ArrowLeft, Download, Upload } from "lucide-react";
+import { ArchiveRestore, ArrowLeft, Download, RotateCcw, Upload } from "lucide-react";
 import type { BackupFileV1, Recipe } from "../types";
 import {
   exportBackup,
@@ -15,6 +15,7 @@ interface SettingsViewProps {
   onBack: () => void;
   onRestoreArchived: (recipe: Recipe) => Promise<void>;
   onRestoreBackup: (backup: BackupFileV1) => Promise<void>;
+  onResetToSeed: () => Promise<void>;
   onOpenRecipe: (recipeId: string) => void;
 }
 
@@ -23,6 +24,7 @@ export function SettingsView({
   onBack,
   onRestoreArchived,
   onRestoreBackup,
+  onResetToSeed,
   onOpenRecipe,
 }: SettingsViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -30,6 +32,8 @@ export function SettingsView({
   const [statusSuccess, setStatusSuccess] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [pendingRestore, setPendingRestore] =
     useState<BackupValidationResult | null>(null);
 
@@ -103,6 +107,25 @@ export function SettingsView({
       );
     } finally {
       setRestoring(false);
+    }
+  };
+
+  const handleConfirmReset = async () => {
+    setConfirmResetOpen(false);
+    setResetting(true);
+    setStatusError(null);
+    setStatusSuccess(null);
+    try {
+      await onResetToSeed();
+      setStatusSuccess("Локальная база сброшена, загружено базовое меню.");
+    } catch (err) {
+      setStatusError(
+        err instanceof Error
+          ? `Не удалось сбросить базу: ${err.message}`
+          : "Не удалось сбросить локальную базу.",
+      );
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -209,6 +232,32 @@ export function SettingsView({
         )}
       </section>
 
+      <section className="buffet-card" aria-labelledby="reset-heading">
+        <h2 id="reset-heading" className="buffet-card-title">
+          Сброс локальной базы
+        </h2>
+        <p className="settings-note">
+          Удалит все ваши рецепты, загруженные фотографии, архив и историю
+          отметок в этом браузере и заново загрузит базовую коллекцию из текущей
+          версии приложения. Перед сбросом лучше сохранить резервную копию.
+        </p>
+        <div className="settings-actions">
+          <button
+            type="button"
+            className="btn btn-danger-outline"
+            disabled={resetting}
+            onClick={() => setConfirmResetOpen(true)}
+          >
+            <RotateCcw size={16} aria-hidden="true" />
+            <span>
+              {resetting
+                ? "Сбрасываем..."
+                : "Сбросить и загрузить базовое меню"}
+            </span>
+          </button>
+        </div>
+      </section>
+
       {pendingRestore && (
         <ConfirmDialog
           title="Заменить текущие данные?"
@@ -217,6 +266,17 @@ export function SettingsView({
           danger
           onCancel={() => setPendingRestore(null)}
           onConfirm={handleConfirmRestore}
+        />
+      )}
+
+      {confirmResetOpen && (
+        <ConfirmDialog
+          title="Сбросить локальную базу?"
+          message="Все ваши рецепты, загруженные фото, архив и история отметок в этом браузере будут удалены, а вместо них заново загрузится базовая коллекция. Если данные ещё нужны, сначала сохраните резервную копию."
+          confirmLabel="Сбросить базу"
+          danger
+          onCancel={() => setConfirmResetOpen(false)}
+          onConfirm={handleConfirmReset}
         />
       )}
     </main>
