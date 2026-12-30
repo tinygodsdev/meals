@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FFF9E8" />
+  <rect
+    x="26"
+    y="26"
+    width="460"
+    height="460"
+    rx="90"
+    fill="#FFCC36"
+    stroke="#162862"
+    stroke-width="20"
+  />
+  <g transform="translate(86 86) scale(8.5)">
+    <path d="M28 4a16 16 0 1 0 7 23A15 15 0 0 1 28 4" fill="#ED482B" />
+    <path d="M30 6q0 9 9 10q-9 1-9 10q-1-9-10-10q9-1 10-10" fill="#213DA8" />
+  </g>
+</svg>
