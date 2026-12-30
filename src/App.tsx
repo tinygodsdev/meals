@@ -15,6 +15,7 @@ import type {
   StatsPeriod,
   StoredPhoto,
 } from "./types";
+import { STARTER_RECIPES } from "./data/starterRecipes";
 import { getLocalDateString } from "./lib/dates";
 import {
   addMealLog,
@@ -107,11 +108,20 @@ export default function App() {
       setDailySeed(data.dailySeed);
       setPinnedOrderIds(null);
     } catch (err) {
-      setLoadError(
-        err instanceof Error
-          ? err.message
-          : "Не удалось загрузить локальную базу данных.",
-      );
+      // Fallback to starter recipes in read-only/restricted browsers (e.g. screenshot bots)
+      if (typeof indexedDB === "undefined") {
+        setRecipes(STARTER_RECIPES);
+        setLogs([]);
+        setPhotos(new Map());
+        setDailySeed(1);
+        setPinnedOrderIds(null);
+      } else {
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Не удалось загрузить локальную базу данных.",
+        );
+      }
     } finally {
       setLoading(false);
     }

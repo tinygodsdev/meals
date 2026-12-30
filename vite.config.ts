@@ -36,7 +36,7 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,png,svg,webp,woff2}"],
-        globIgnores: ["**/icon-192.png", "**/icon-512.png"],
+        globIgnores: ["**/icon-192.png", "**/icon-512.png", "**/web-preview.png"],
         navigateFallback: "/index.html",
       },
     }),
